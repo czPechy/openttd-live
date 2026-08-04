@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenTTD.live — server browser</title>
+<style>
+  /* Shares the dashboard's signal-box enamel. */
+  :root {
+    color-scheme: light;
+    --plane:      #e9ecea;
+    --panel:      #f7f8f7;
+    --panel-sunk: #eef1ef;
+    --ink:        #101614;
+    --ink-2:      #55605c;
+    --ink-muted:  #7d8884;
+    --rule:       #d6dbd8;
+    --rule-strong:#bcc4c0;
+    --emphasis:   #2a78d6;
+    --dim:        #97a29e;
+    --good:       #006300;
+    --bad:        #d03b3b;
+
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, "Cascadia Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --plane:      #0e1413;
+      --panel:      #16201e;
+      --panel-sunk: #111a19;
+      --ink:        #f2f5f3;
+      --ink-2:      #a8b3af;
+      --ink-muted:  #7d8884;
+      --rule:       #263230;
+      --rule-strong:#33423f;
+      --emphasis:   #3987e5;
+      --dim:        #6b7672;
+      --good:       #0ca30c;
+      --bad:        #e06767;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --plane:      #0e1413;
+    --panel:      #16201e;
+    --panel-sunk: #111a19;
+    --ink:        #f2f5f3;
+    --ink-2:      #a8b3af;
+    --ink-muted:  #7d8884;
+    --rule:       #263230;
+    --rule-strong:#33423f;
+    --emphasis:   #3987e5;
+    --dim:        #6b7672;
+    --good:       #0ca30c;
+    --bad:        #e06767;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--plane);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 20px 72px; }
+
+  .eyebrow {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px;
+    font-family: var(--mono);
+    font-size: 12px; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--ink-muted);
+    padding-bottom: 12px; margin-bottom: 24px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .eyebrow .title { color: var(--ink-2); }
+  .eyebrow .spacer { flex: 1 1 auto; }
+  .eyebrow a { color: var(--ink-muted); text-decoration: none; }
+  .eyebrow a:hover { color: var(--ink); }
+  .eyebrow a:focus-visible { outline: 2px solid var(--emphasis); outline-offset: 2px; }
+
+  .search {
+    width: 100%;
+    font: inherit; font-family: var(--mono); font-size: 14px;
+    color: var(--ink); background: var(--panel);
+    border: 1px solid var(--rule-strong); border-radius: 4px;
+    padding: 10px 14px; margin-bottom: 20px;
+  }
+  .search:focus-visible { outline: 2px solid var(--emphasis); outline-offset: 1px; }
+  .search::placeholder { color: var(--ink-muted); }
+
+  .list {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  a.row {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 5.2rem 4.6rem 6.4rem 6.6rem;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--rule);
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+  a.row:first-child { border-top: none; }
+  a.row:hover, a.row:focus-visible { background: var(--panel-sunk); outline: none; }
+  .head {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 5.2rem 4.6rem 6.4rem 6.6rem;
+    gap: 14px; padding: 9px 18px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--ink-muted);
+    border-bottom: 1px solid var(--rule);
+  }
+  .head span, .num { text-align: right; }
+  .head span:first-child { text-align: left; }
+  .who { min-width: 0; }
+  .name {
+    font-family: var(--mono); font-size: 14px; color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sub {
+    font-size: 12px; color: var(--ink-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .num {
+    font-family: var(--mono); font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .code { font-family: var(--mono); font-size: 12px; text-align: right; color: var(--ink-muted); }
+  .tag {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--ink-muted);
+    border: 1px solid var(--rule-strong); border-radius: 2px;
+    padding: 0 4px; margin-left: 6px; vertical-align: 1px;
+  }
+  .empty {
+    padding: 40px 24px; text-align: center; color: var(--ink-2);
+  }
+  .note { font-size: 12px; color: var(--ink-muted); margin-top: 12px; }
+  @media (max-width: 720px) {
+    a.row, .head { grid-template-columns: minmax(0,1fr) 5.2rem 4.6rem; }
+    .hide-narrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">
+    <span class="title">OpenTTD.live</span>
+    <span class="spacer"></span>
+    <span id="freshness">loading</span>
+    <a href="https://github.com/czPechy/openttd-live" target="_blank" rel="noopener">github</a>
+  </div>
+
+  <input class="search" id="search" type="search"
+         placeholder="Search by server name or +invite code"
+         autocomplete="off" autofocus>
+
+  <div class="list">
+    <div class="head">
+      <span>Server</span><span>Players</span><span>Cos.</span>
+      <span class="hide-narrow">Map</span><span class="hide-narrow">Code</span>
+    </div>
+    <div id="rows"><div class="empty">Asking the game coordinator…</div></div>
+  </div>
+  <p class="note">Open a server to start watching it. Password-protected
+  servers ask for their game password first.</p>
+</div>
+
+<script>
+"use strict";
+
+// Every string below originates on public game servers. Text goes in via
+// textContent only.
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = text;
+  return e;
+}
+
+let servers = [];
+let fetchedAt = 0;
+
+function render() {
+  const needle = document.getElementById("search").value.trim().toLowerCase();
+  const rows = document.getElementById("rows");
+  rows.textContent = "";
+
+  const shown = servers.filter(s =>
+    !needle ||
+    (s.server_name || "").toLowerCase().includes(needle) ||
+    (s.connection_string || "").toLowerCase().includes(needle));
+
+  if (!shown.length) {
+    rows.appendChild(el("div", "empty",
+      servers.length ? "No server matches." : "No servers listed."));
+    return;
+  }
+
+  for (const s of shown) {
+    const row = el("a", "row");
+    row.href = "/s/" + encodeURIComponent(s.connection_string);
+
+    const who = el("div", "who");
+    const name = el("div", "name");
+    name.appendChild(document.createTextNode(s.server_name || "unnamed"));
+    if (s.use_password) name.appendChild(el("span", "tag", "password"));
+    who.appendChild(name);
+    who.appendChild(el("div", "sub",
+      (s.server_revision || "?") + (s.game_date ? " · " + s.game_date : "")));
+    row.appendChild(who);
+
+    row.appendChild(el("div", "num",
+      (s.clients_on ?? "?") + "/" + (s.clients_max ?? "?")));
+    row.appendChild(el("div", "num",
+      (s.companies_on ?? "?") + "/" + (s.companies_max ?? "?")));
+    row.appendChild(el("div", "num hide-narrow",
+      s.map_width ? s.map_width + "×" + s.map_height : "—"));
+    row.appendChild(el("div", "code hide-narrow", s.connection_string || ""));
+    rows.appendChild(row);
+  }
+}
+
+function freshness() {
+  const box = document.getElementById("freshness");
+  if (!fetchedAt) { box.textContent = "loading"; return; }
+  const age = Math.max(0, Math.round(Date.now() / 1000 - fetchedAt));
+  box.textContent = servers.length + " servers · updated " +
+    (age < 5 ? "just now" : age + "s ago");
+}
+
+async function load() {
+  try {
+    const res = await fetch("/api/servers", { cache: "no-store" });
+    const body = await res.json();
+    if (body.servers && body.servers.length) {
+      servers = body.servers;
+      // The server clock stamps fetched_at; close enough to ours to display.
+      fetchedAt = body.fetched_at;
+    } else if (body.error) {
+      document.getElementById("rows").textContent = "";
+      document.getElementById("rows").appendChild(
+        el("div", "empty", "Coordinator unreachable: " + body.error));
+    }
+    render();
+    freshness();
+  } catch (err) {
+    document.getElementById("freshness").textContent = "dashboard offline";
+  }
+}
+
+document.getElementById("search").addEventListener("input", render);
+load();
+setInterval(load, 30000);
+setInterval(freshness, 5000);
+</script>
+</body>
+</html>
