@@ -1273,7 +1273,7 @@ function tickCountdown() {
   if (!Number.isFinite(target) || target <= 0) { box.textContent = ""; return; }
   const left = target - serverNow();
   if (left <= 0) {
-    box.textContent = "poll due";
+    box.textContent = "";
     watchPoll();
     return;
   }
