@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OpenTTD.live</title>
+<!-- Google Analytics. Only public game data is ever sent as events; never
+     a server password or anything from sessionStorage. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-BDV3HJJS1K"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-BDV3HJJS1K');
+</script>
 <style>
   /* Signal-box enamel: a dispatcher's panel, not a web dashboard.
      Chart surfaces are validated against the emphasis hue in both modes. */
@@ -412,6 +421,12 @@ function apiFetch(path) {
   const pw = sessionStorage.getItem(PW_KEY);
   if (pw) headers["X-Server-Password"] = encodeURIComponent(pw);
   return fetch(API + path, { cache: "no-store", headers });
+}
+
+// Analytics: a no-op when gtag is absent (blocked, offline). Only ever
+// passed public game data — never the password held in sessionStorage.
+function track(name, params) {
+  if (window.gtag) gtag("event", name, Object.assign({server_key: SERVER_KEY}, params));
 }
 
 const tip = document.getElementById("tip");
@@ -972,6 +987,9 @@ function setFollow(id) {
   } else {
     localStorage.setItem(FOLLOW_KEY, String(id));
     history.replaceState(null, "", "#c" + id);
+    const company = (state && state.data && state.data.companies || [])
+      .find(c => c.id === id);
+    track("follow_company", {company_name: company ? company.name : "#" + id});
   }
   render();
 }
@@ -1049,6 +1067,7 @@ function renderDetail(panel, company, d) {
     b.dataset.active = detailTab === id ? "1" : "0";
     b.addEventListener("click", () => {
       detailTab = id;
+      track("detail_tab", {tab: id});
       renderDetail(panel, company, d);
     });
     tabs.appendChild(b);
@@ -1194,6 +1213,7 @@ function renderGate(message) {
   input.focus();
 }
 
+let boardViewed = false;
 let loadSeq = 0;
 async function load() {
   const seq = ++loadSeq;
@@ -1224,6 +1244,14 @@ async function load() {
     state = next;
     clockSkew = Number.isFinite(state.now)
       ? state.now - Date.now() / 1000 : 0;
+    // Count a board view once per page, the first time real data arrives.
+    if (!boardViewed && state.data) {
+      boardViewed = true;
+      track("view_board", {
+        server_name: (state.data.server || {}).server_name || SERVER_KEY,
+        private: !!state.private,
+      });
+    }
     render();
     tickCountdown();
   } catch (err) {

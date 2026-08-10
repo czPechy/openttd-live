@@ -181,6 +181,16 @@ python3 test_dashboard.py    # password gate + decoder hardening
 python3 test_crypto.py       # crypto vs. Monocypher (needs vectors.txt)
 ```
 
+## Analytics
+
+The hosted site loads Google Analytics (gtag.js) and reports a few events —
+which server a visitor opens, which company they follow, which detail tab they
+use. Only public game data is ever sent; the server password and everything in
+`sessionStorage` are never passed to analytics, and the `track()` helper is a
+no-op when gtag is blocked, so the app works without it. Self-hosters can strip
+the two `gtag` snippets from `index.html` and `dashboard.html` (and drop the
+Google hosts from the CSP in `dashboard.py`) to run analytics-free.
+
 ## License
 
 GPL-2.0-or-later, matching OpenTTD, whose network protocol and savegame format

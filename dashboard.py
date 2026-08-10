@@ -627,11 +627,21 @@ def make_handler(store, directory, manager, options):
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             # Defence in depth for a page that holds a game password in
-            # sessionStorage: everything it needs is inline and same-origin.
+            # sessionStorage: everything the app needs is inline and
+            # same-origin. The only third party allowed is Google Analytics
+            # (the analytics code only ever sends public game data, never the
+            # password), so its script/beacon hosts are whitelisted.
             self.send_header("Content-Security-Policy",
-                             "default-src 'self'; img-src 'self' data:; "
+                             "default-src 'self'; "
+                             "img-src 'self' data: "
+                             "https://*.google-analytics.com "
+                             "https://*.googletagmanager.com; "
                              "style-src 'self' 'unsafe-inline'; "
-                             "script-src 'self' 'unsafe-inline'; "
+                             "script-src 'self' 'unsafe-inline' "
+                             "https://www.googletagmanager.com; "
+                             "connect-src 'self' https://*.google-analytics.com "
+                             "https://*.googletagmanager.com "
+                             "https://*.analytics.google.com; "
                              "frame-ancestors 'none'")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")

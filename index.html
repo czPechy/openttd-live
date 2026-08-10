@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OpenTTD.live — server browser</title>
+<!-- Google Analytics. Only public game data is ever sent as events; never
+     a server password or anything from sessionStorage. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-BDV3HJJS1K"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-BDV3HJJS1K');
+</script>
 <style>
   /* Shares the dashboard's signal-box enamel. */
   :root {
@@ -178,6 +187,12 @@
 <script>
 "use strict";
 
+// Analytics: a no-op when gtag is absent (blocked, offline), so the page
+// never depends on it. Only ever passed public game data.
+function track(name, params) {
+  if (window.gtag) gtag("event", name, params || {});
+}
+
 // Every string below originates on public game servers. Text goes in via
 // textContent only.
 function el(tag, cls, text) {
@@ -226,6 +241,11 @@ function render() {
     row.appendChild(el("div", "num hide-narrow",
       s.map_width ? s.map_width + "×" + s.map_height : "—"));
     row.appendChild(el("div", "code hide-narrow", s.connection_string || ""));
+    row.addEventListener("click", () => track("select_server", {
+      server_key: s.connection_string,
+      server_name: s.server_name || "unnamed",
+      private: !!s.use_password,
+    }));
     rows.appendChild(row);
   }
 }
