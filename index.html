@@ -102,6 +102,23 @@
   .search:focus-visible { outline: 2px solid var(--emphasis); outline-offset: 1px; }
   .search::placeholder { color: var(--ink-muted); }
 
+  .filters {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px;
+    margin-bottom: 20px;
+    font-family: var(--mono); font-size: 12px; color: var(--ink-2);
+  }
+  .filters label {
+    display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer; user-select: none;
+  }
+  .filters input[type="checkbox"] {
+    accent-color: var(--emphasis);
+    width: 14px; height: 14px; cursor: pointer; margin: 0;
+  }
+  .filters input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--emphasis); outline-offset: 2px;
+  }
+
   .list {
     background: var(--panel);
     border: 1px solid var(--rule);
@@ -173,6 +190,10 @@
          placeholder="Search by server name or +invite code"
          autocomplete="off" autofocus>
 
+  <div class="filters">
+    <label><input type="checkbox" id="hide-passworded"> Hide passworded games</label>
+  </div>
+
   <div class="list">
     <div class="head">
       <span>Server</span><span>Players</span><span>Cos.</span>
@@ -205,15 +226,29 @@ function el(tag, cls, text) {
 let servers = [];
 let fetchedAt = 0;
 
+const HIDE_PW_KEY = "openttd-live:hide-passworded";
+
+function readBoolPref(key, fallback) {
+  const v = localStorage.getItem(key);
+  if (v === "1") return true;
+  if (v === "0") return false;
+  return fallback;
+}
+function writeBoolPref(key, value) {
+  localStorage.setItem(key, value ? "1" : "0");
+}
+
 function render() {
   const needle = document.getElementById("search").value.trim().toLowerCase();
+  const hidePw = document.getElementById("hide-passworded").checked;
   const rows = document.getElementById("rows");
   rows.textContent = "";
 
   const shown = servers.filter(s =>
-    !needle ||
-    (s.server_name || "").toLowerCase().includes(needle) ||
-    (s.connection_string || "").toLowerCase().includes(needle));
+    (!hidePw || !s.use_password) &&
+    (!needle ||
+      (s.server_name || "").toLowerCase().includes(needle) ||
+      (s.connection_string || "").toLowerCase().includes(needle)));
 
   if (!shown.length) {
     rows.appendChild(el("div", "empty",
@@ -279,6 +314,14 @@ async function load() {
 }
 
 document.getElementById("search").addEventListener("input", render);
+document.getElementById("hide-passworded").addEventListener("change", (e) => {
+  writeBoolPref(HIDE_PW_KEY, e.target.checked);
+  render();
+});
+(function initFilters() {
+  const box = document.getElementById("hide-passworded");
+  box.checked = readBoolPref(HIDE_PW_KEY, false);
+})();
 load();
 setInterval(load, 30000);
 setInterval(freshness, 5000);
