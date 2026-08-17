@@ -325,7 +325,7 @@ rememberBox.addEventListener("change", (e) => {
   else localStorage.removeItem(SEARCH_KEY);
 });
 (function initFilters() {
-  rememberBox.checked = readBoolPref(REMEMBER_KEY, false);
+  rememberBox.checked = readBoolPref(REMEMBER_KEY, true);
   if (rememberBox.checked) {
     const saved = localStorage.getItem(SEARCH_KEY);
     if (saved) searchInput.value = saved;
